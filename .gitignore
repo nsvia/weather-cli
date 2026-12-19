@@ -1,30 +1,31 @@
-# Кэш Python
-__pycache__/
-*.py[cod]
-
 # Виртуальное окружение
 .venv/
 venv/
+
+# Кэш Python
+__pycache__/
+*.py[cod]
 
 # Настройки IDE
 .idea/
 .vscode/
 
-# Результаты работы программы
-data/output.*
-data/app.log
-
 # Тестирование
 .pytest_cache/
 .coverage
+htmlcov/
 
 # Служебные файлы установки пакета
 *.egg-info/
 
-# Тестовые результаты
+# Результаты тестирования
 /results/
 /data/results/
 
-# Сгенерированные текстовые файлы
+# Сгенерированные файлы
 data/*.txt
 !data/input.txt
+data/app.log
+
+# Результаты профилирования
+profiling/*.prof

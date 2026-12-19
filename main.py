@@ -7,6 +7,7 @@ import argparse
 import logging
 import statistics
 import sys
+
 from functools import wraps
 from pathlib import Path
 from typing import Callable
@@ -20,8 +21,11 @@ from weathercli import (
     create_rainfall_filter,
 )
 
+from weathercli.logger import setup_logging
+
 
 Transformer = Callable[[list[float]], list[float]]
+logger = logging.getLogger("weathercli")
 
 
 def parse_args() -> argparse.Namespace:
@@ -80,23 +84,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def setup_logging(verbose: bool) -> None:
-    """Настраивает запись сообщений в журнал."""
-
-    log_path = Path("data/app.log")
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-
-    logging.basicConfig(
-        filename=log_path,
-        filemode="a",
-        level=logging.DEBUG if verbose else logging.INFO,
-        format="[%(asctime)s] [%(levelname)s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-        encoding="utf-8",
-        force=True,
-    )
-
-
 def read_input_file(file_path: Path) -> list[float]:
     """Читает числовые данные из входного файла."""
 
@@ -133,7 +120,7 @@ def read_input_file(file_path: Path) -> list[float]:
                 ) from error
 
     if not data:
-        logging.warning("Входной файл пуст: %s", file_path)
+        logger.warning("Входной файл пуст: %s", file_path)
 
     return data
 
@@ -165,7 +152,7 @@ def process_mode(
     """Выполняет последовательную обработку данных через конвейер."""
 
     if not transformers:
-        logging.warning(
+        logger.warning(
             "Преобразователи не заданы — возвращаются исходные данные."
         )
         if verbose:
@@ -190,7 +177,7 @@ def process_mode(
                 f"после обработки: {len(result)}"
             )
 
-            logging.info(message)
+            logger.info(message)
 
             if verbose:
                 print(message)
@@ -260,10 +247,13 @@ def main() -> int:
     """Главная функция приложения."""
 
     args = parse_args()
-    setup_logging(args.verbose)
+    log_path = Path(__file__).resolve().parent / "data" / "app.log"
+    setup_logging(log_path, args.verbose)
 
-    logging.info("Запуск Weather CLI версии %s", __version__)
-    logging.info("Аргументы командной строки: %s", vars(args))
+    logger.debug("Подробный режим отладки включён.")
+
+    logger.info("Запуск Weather CLI версии %s", __version__)
+    logger.info("Аргументы командной строки: %s", vars(args))
 
     input_path = Path(args.input)
     output_path = Path(args.output)
@@ -273,16 +263,16 @@ def main() -> int:
         data = read_input_file(input_path)
 
     except (FileNotFoundError, IsADirectoryError, PermissionError, OSError) as error:
-        logging.error("Ошибка чтения входного файла: %s", error)
+        logger.error("Ошибка чтения входного файла: %s", error)
         print(f"Ошибка чтения: {error}", file=sys.stderr)
         return 1
 
     except ValueError as error:
-        logging.error("Некорректные входные данные: %s", error)
+        logger.error("Некорректные входные данные: %s", error)
         print(f"Ошибка данных: {error}", file=sys.stderr)
         return 3
 
-    logging.info(
+    logger.info(
         "Загружен файл: %s (%s значений)",
         input_path,
         len(data),
@@ -295,7 +285,7 @@ def main() -> int:
     try:
         transformers = build_transformers(args)
 
-        logging.info("Выбран режим: %s", args.mode)
+        logger.info("Выбран режим: %s", args.mode)
 
         if args.mode == "process":
             result = process_mode(data, transformers, args.verbose)
@@ -313,7 +303,7 @@ def main() -> int:
             output = stats_mode(data)
 
     except ValueError as error:
-        logging.error("Ошибка обработки данных: %s", error)
+        logger.error("Ошибка обработки данных: %s", error)
         print(f"Ошибка обработки: {error}", file=sys.stderr)
         return 3
 
@@ -322,12 +312,12 @@ def main() -> int:
         write_output_file(output_path, output)
 
     except (PermissionError, OSError) as error:
-        logging.error("Ошибка записи выходного файла: %s", error)
+        logger.error("Ошибка записи выходного файла: %s", error)
         print(f"Ошибка записи: {error}", file=sys.stderr)
         return 2
 
-    logging.info("Результат сохранён: %s", output_path)
-    logging.info("Обработка успешно завершена.")
+    logger.info("Результат сохранён: %s", output_path)
+    logger.info("Обработка успешно завершена.")
 
     if args.verbose:
         print("Обработка завершена.")

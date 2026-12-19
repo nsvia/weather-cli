@@ -1,18 +1,22 @@
+import logging
 from functools import wraps
 from typing import Callable, Any
 
 
+logger = logging.getLogger("weathercli")
+
+
 def log_calls(func: Callable) -> Callable:
-    """Выводит имя функции, переданные аргументы и результат её выполнения."""
+    """Записывает имя функции, аргументы и результат её выполнения."""
 
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
-        print("Имя функции:", func.__name__)
-        print("Аргументы:", args, kwargs)
+        logger.debug("Имя функции: %s", func.__name__)
+        logger.debug("Аргументы: %s, %s", args, kwargs)
 
         result = func(*args, **kwargs)
 
-        print("Результат:", result)
+        logger.debug("Результат: %s", result)
         return result
 
     return wrapper
@@ -32,9 +36,9 @@ def count_calls(func: Callable) -> Callable:
     return wrapper
 
 
-def retry(times= 3) -> Callable:
+def retry(times=3) -> Callable:
     """Повторяет выполнение функции заданное количество раз,
-        если во время выполнения возникает исключение."""
+    если во время выполнения возникает исключение."""
 
     def decorator(func: Callable) -> Callable:
         @wraps(func)
